@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZestMart — Groceries in 8 Minutes</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              emerald: '#0C831F',
+              emeraldHover: '#096B19',
+              mint: '#ECFDF5',
+              amber: '#FF6B00',
+              amberLight: '#FFF7ED',
+              surface: '#F8FAFC',
+            }
+          },
+          boxShadow: {
+            'card': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            'card-hover': '0 14px 28px -6px rgba(12, 131, 31, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04)',
+            'pill': '0 10px 25px -5px rgba(12, 131, 31, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom scrollbar hiding for clean horizontal carousels */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Spring animation for tactile ADD button & toast */
+    @keyframes popScale {
+      0% { transform: scale(0.92); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popScale 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes slideUpFade {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.95); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Subtle pulse for 8-minute delivery indicator */
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .pulse-dot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #10B981;
+      animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-brand-surface text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900 pb-24 md:pb-12">
+
+  <!-- =====================================================================
+       1. GLASSMORPHIC STICKY HEADER (F-PATTERN TOP ANCHOR + URGENCY)
+       ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/80 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 md:h-20 gap-3 md:gap-6">
+        
+        <!-- Brand Logo + 8-Min Delivery Trigger -->
+        <div class="flex items-center gap-3 md:gap-5 shrink-0">
+          <a href="#" onclick="resetFilters(event)" class="flex items-center gap-2 group">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-brand-emerald flex items-center justify-center text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
+              <!-- Lightning Bolt SVG -->
+              <svg class="w-6 h-6 fill-amber-300 stroke-amber-200" viewBox="0 0 24 24" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+              </svg>
+            </div>
+            <div class="hidden sm:block">
+              <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">Zest<span class="text-brand-emerald">Mart</span></span>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 -mt-1">Express Grocer</span>
+            </div>
+          </a>
+
+          <!-- Divider -->
+          <div class="hidden md:block h-8 w-px bg-slate-200"></div>
+
+          <!-- Urgency & Location Selector -->
+          <button onclick="cycleLocation()" class="text-left group flex flex-col justify-center rounded-xl px-2.5 py-1.5 hover:bg-slate-100/80 transition-colors">
+            <div class="flex items-center gap-1.5">
+              <span class="relative flex h-2.5 w-2.5 pulse-dot">
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+              <span class="font-display font-extrabold text-sm md:text-base text-slate-900 tracking-tight">
+                Delivery in <span class="text-brand-emerald">8 mins</span>
+              </span>
+            </div>
+            <div class="flex items-center gap-1 text-xs text-slate-500 max-w-[165px] sm:max-w-[220px] truncate">
+              <span id="user-location-text" class="truncate font-medium">Koregaon Park, Pune</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:translate-y-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+              </svg>
+            </div>
+          </button>
+        </div>
+
+        <!-- Live Animated Search Bar (Desktop & Tablet) -->
+        <div class="hidden md:flex flex-1 max-w-xl relative">
+          <div class="relative w-full">
+            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <svg class="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+            </div>
+            <input 
+              id="desktop-search-input"
+              type="text" 
+              oninput="handleSearch(this.value)"
+              placeholder="Search 'Hass Avocados'..." 
+              class="w-full pl-11 pr-10 py-2.5 bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-brand-emerald rounded-2xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all"
+            />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3.5 items-center text-slate-400 hover:text-slate-600">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Header Right Actions: Savings Pill + Cart CTA -->
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <!-- Psychological Loss-Aversion Savings Pill (visible when savings > 0) -->
+          <div id="header-savings-pill" class="hidden lg:flex items-center gap-1.5 bg-amber-50 border border-amber-200/80 text-amber-800 px-3 py-1.5 rounded-xl text-xs font-bold">
+            <span>🎉</span>
+            <span>Saving <span id="header-savings-amount">₹0</span></span>
+          </div>
+
+          <!-- Primary Cart Button -->
+          <button 
+            onclick="toggleCartDrawer(true)" 
+            class="relative flex items-center gap-2.5 bg-brand-emerald hover:bg-brand-emeraldHover active:scale-95 text-white px-4 py-2.5 rounded-2xl font-display font-bold text-sm shadow-md shadow-emerald-700/20 transition-all cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+            </svg>
+            <div id="header-cart-empty-label">My Cart</div>
+            <div id="header-cart-filled-label" class="hidden text-left leading-tight">
+              <span class="block text-[11px] font-semibold text-emerald-100"><span id="header-cart-count">0</span> items</span>
+              <span class="block text-xs font-extrabold">₹<span id="header-cart-total">0</span></span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Search Bar -->
+      <div class="pb-3 md:hidden">
+        <div class="relative w-full">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <input 
+            id="mobile-search-input"
+            type="text" 
+            oninput="handleSearch(this.value)"
+            placeholder="Search 'Cold Brew Coffee'..." 
+            class="w-full pl-10 pr-4 py-2 bg-slate-100 focus:bg-white border border-transparent focus:border-brand-emerald rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-all"
+          />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTENT CONTAINER
+       ===================================================================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-8">
+
+    <!-- ===================================================================
+         2. HERO BANNER (APPETITE APPEAL + VALUE PROPOSITION)
+         =================================================================== -->
+    <section id="hero-section" class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064E3B] via-[#0C831F] to-[#10B981] text-white shadow-lg">
+      <!-- Decorative Ambient Glows -->
+      <div class="absolute -top-24 -right-24 w-80 h-80 bg-amber-400/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 left-1/3 w-72 h-72 bg-emerald-300/20 rounded-full blur-2xl pointer-events-none"></div>
+
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-6 p-6 sm:p-8 lg:p-10">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md border border-white/20 px-3.5 py-1 rounded-full text-xs font-bold tracking-wide uppercase text-amber-200">
+            <span>⚡ Farm-to-Doorstep Express</span>
+            <span class="w-1 h-1 rounded-full bg-amber-300"></span>
+            <span>Zero Preservatives</span>
+          </div>
+          
+          <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-[1.12] tracking-tight">
+            Craving fresh? <br class="hidden sm:inline" />
+            Delivered in <span class="text-amber-300 underline decoration-amber-400/60 decoration-4 underline-offset-4">8 minutes.</span>
+          </h1>
+          
+          <p class="text-emerald-50/90 text-sm sm:text-base max-w-xl leading-relaxed">
+            Handpicked organic fruits, artisan sourdough, icy cold brews & midnight gourmet cravings—packed fresh at our micro-store 600m away.
+          </p>
+
+          <div class="pt-1 flex flex-wrap items-center gap-3">
+            <button onclick="scrollToCatalog('Fruits & Veggies')" class="bg-brand-amber hover:bg-orange-500 active:scale-95 text-white font-display font-bold text-sm px-6 py-3.5 rounded-2xl shadow-lg shadow-orange-950/25 transition-all flex items-center gap-2 cursor-pointer">
+              <span>Shop Fresh Harvest</span>
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
+            <button onclick="scrollToCatalog('Flash Deals')" class="bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold text-sm px-5 py-3.5 rounded-2xl border border-white/25 transition-all cursor-pointer">
+              Explore 50% OFF Deals
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual Appetite Collage Card -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
+          <div onclick="scrollToCatalog('Fruits & Veggies')" class="cursor-pointer group bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 hover:bg-white/20 transition-all">
+            <div class="relative h-28 sm:h-32 rounded-xl overflow-hidden mb-2.5 bg-emerald-900/40">
+              <img src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=500&q=80" alt="Fresh Organic Fruits" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/065F46/FFFFFF?text=Fresh+Fruits'">
+              <span class="absolute top-2 left-2 bg-brand-amber text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md">UP TO 35% OFF</span>
+            </div>
+            <p class="font-display font-bold text-sm">Exotic Fruits</p>
+            <p class="text-xs text-emerald-100">Harvested this morning</p>
+          </div>
+
+          <div onclick="scrollToCatalog('Cold Drinks & Juices')" class="cursor-pointer group bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 hover:bg-white/20 transition-all translate-y-2">
+            <div class="relative h-28 sm:h-32 rounded-xl overflow-hidden mb-2.5 bg-emerald-900/40">
+              <img src="https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=500&q=80" alt="Chilled Cold Brews" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x300/065F46/FFFFFF?text=Chilled+Drinks'">
+              <span class="absolute top-2 left-2 bg-emerald-950/80 text-emerald-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">SERVED AT 4°C</span>
+            </div>
+            <p class="font-display font-bold text-sm">Chilled Sips</p>
+            <p class="text-xs text-emerald-100">Cold brews & pressed juices</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         3. URGENCY & SCARCITY: FLASH DEALS CAROUSEL WITH LIVE COUNTDOWN
+         =================================================================== -->
+    <section id="flash-deals-section" class="bg-gradient-to-br from-amber-50 via-orange-50/60 to-white border border-amber-200/80 rounded-3xl p-5 sm:p-6 shadow-card">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-brand-amber text-white flex items-center justify-center shadow-md shadow-orange-500/20">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-display font-extrabold text-lg sm:text-xl text-slate-900">Flash Steals • Selling Fast</h2>
+              <span class="hidden sm:inline-block bg-red-100 text-red-700 text-[11px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wide">Limited Stock</span>
+            </div>
+            <p class="text-xs text-slate-500 font-medium">Prices reset automatically when timer hits zero</p>
+          </div>
+        </div>
+
+        <!-- Live Ticking Countdown Timer -->
+        <div class="flex items-center gap-2 bg-slate-900 text-white px-3.5 py-2 rounded-2xl shadow-sm">
+          <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Ends in</span>
+          <div class="flex items-center gap-1 font-display font-extrabold text-sm text-amber-400 tabular-nums">
+            <span id="timer-mins" class="bg-slate-800 px-2 py-0.5 rounded-md">14</span>
+            <span>:</span>
+            <span id="timer-secs" class="bg-slate-800 px-2 py-0.5 rounded-md">59</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizontal Scrollable Flash Cards -->
+      <div id="flash-deals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         4. STICKY CATEGORY FILTER TABS (VISUAL HIERARCHY & FAST NAVIGATION)
+         =================================================================== -->
+    <section id="catalog-section" class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight">Shop by Craving & Category</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Tap any item to add instantly—save more on multi-item baskets</p>
+        </div>
+        <div class="text-xs font-semibold text-slate-500">
+          Showing <span id="visible-product-count" class="text-slate-900 font-bold">0</span> fresh items
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="category-tabs" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- =================================================================
+           5. MAIN PRODUCT GRID (ANCHORING, SOCIAL PROOF & SPRING ADD BUTTONS)
+           ================================================================= -->
+      <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5">
+        <!-- Product cards injected via JS -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="empty-search-state" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200/80">
+        <div class="text-4xl mb-3">🥑</div>
+        <h3 class="font-display font-bold text-lg text-slate-900">No matching groceries found</h3>
+        <p class="text-sm text-slate-500 mt-1 mb-4">Try searching for "Avocado", "Coffee", "Milk", or "Chips"</p>
+        <button onclick="resetFilters()" class="bg-brand-emerald text-white font-semibold text-sm px-5 py-2.5 rounded-xl hover:bg-brand-emeraldHover transition-colors">
+          Show All Products
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       6. MOBILE FLOATING CART BAR (THUMB-ZONE CONVERSION BOOSTER)
+       ===================================================================== -->
+  <div id="mobile-floating-cart" class="fixed bottom-4 inset-x-4 z-30 md:hidden hidden">
+    <button onclick="toggleCartDrawer(true)" class="w-full bg-brand-emerald text-white rounded-2xl p-3.5 shadow-pill flex items-center justify-between active:scale-[0.98] transition-transform">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-display font-extrabold text-sm">
+          <span id="mobile-float-count">0</span>
+        </div>
+        <div class="text-left">
+          <div class="font-display font-extrabold text-sm">₹<span id="mobile-float-total">0</span> <span class="text-xs font-normal text-emerald-100">plus taxes</span></div>
+          <div class="text-[11px] font-semibold text-amber-300">You save ₹<span id="mobile-float-savings">0</span> on this order!</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 font-display font-bold text-sm">
+        <span>View Cart</span>
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+        </svg>
+      </div>
+    </button>
+  </div>
+
+  <!-- =====================================================================
+       7. FLOATING TOAST NOTIFICATION (DOPAMINE & LOSS-AVERSION FEEDBACK)
+       ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       8. SLIDE-OVER CART DRAWER (GAMIFIED FREE DELIVERY + ANCHORED BILL)
+       ===================================================================== -->
+  <div id="cart-drawer-backdrop" onclick="toggleCartDrawer(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden opacity-0 transition-opacity duration-300"></div>
+  
+  <aside id="cart-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-brand-surface z-50 shadow-2xl transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+    
+    <!-- Drawer Header -->
+    <div class="bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+      <div>
+        <h2 class="font-display font-extrabold text-lg text-slate-900">Your Express Basket</h2>
+        <p class="text-xs font-semibold text-brand-emerald flex items-center gap-1">
+          <span>⚡</span> Arriving in 8 minutes
+        </p>
+      </div>
+      <button onclick="toggleCartDrawer(false)" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Gamified Free Delivery Progress Bar (Threshold = ₹199) -->
+    <div id="free-delivery-banner" class="bg-emerald-50/90 border-b border-emerald-100 px-5 py-3 shrink-0">
+      <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+        <span id="free-delivery-text" class="text-slate-700">Add ₹199 more for <span class="text-brand-emerald">FREE delivery</span></span>
+        <span id="free-delivery-badge" class="text-brand-emerald">₹25 fee saved</span>
+      </div>
+      <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div id="free-delivery-bar" class="h-full bg-gradient-to-r from-emerald-500 to-brand-emerald rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Scrollable Cart Items Area -->
+    <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-4">
+      <!-- Empty Cart Placeholder -->
+      <div id="empty-cart-view" class="h-full flex flex-col items-center justify-center text-center py-12">
+        <div class="w-20 h-20 rounded-full bg-emerald-50 flex items-center justify-center text-4xl mb-4">🛒</div>
+        <h3 class="font-display font-extrabold text-lg text-slate-900">Your basket is feeling light</h3>
+        <p class="text-sm text-slate-500 max-w-xs mt-1 mb-6">Add fresh fruits, chilled coffee, or gourmet snacks and get them in 8 minutes!</p>
+        <button onclick="toggleCartDrawer(false)" class="bg-brand-emerald text-white font-display font-bold text-sm px-6 py-3 rounded-2xl shadow-md hover:bg-brand-emeraldHover transition-all cursor-pointer">
+          Start Browsing
+        </button>
+      </div>
+
+      <!-- Active Cart Items List -->
+      <div id="filled-cart-list" class="hidden space-y-3"></div>
+
+      <!-- Last-Minute Impulse Add-On Strip inside Cart -->
+      <div id="cart-impulse-section" class="hidden pt-3 border-t border-slate-200/80">
+        <p class="font-display font-bold text-xs uppercase tracking-wider text-slate-400 mb-2.5">Forgot something? Quick add</p>
+        <div id="cart-impulse-items" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+    </div>
+
+    <!-- Sticky Bill Summary & Proceed to Pay CTA -->
+    <div id="cart-footer" class="hidden bg-white border-t border-slate-200 p-5 space-y-4 shrink-0">
+      <!-- Total Savings Highlight Banner -->
+      <div class="bg-amber-50 border border-amber-200/80 rounded-xl px-3.5 py-2 flex items-center justify-between text-xs font-bold text-amber-900">
+        <span class="flex items-center gap-1.5"><span>🎉</span> Total Savings on this basket</span>
+        <span class="text-sm font-extrabold text-brand-emerald">₹<span id="bill-total-savings">0</span></span>
+      </div>
+
+      <!-- Bill Breakdown -->
+      <div class="space-y-1.5 text-xs text-slate-600">
+        <div class="flex justify-between">
+          <span>Item Total (MRP)</span>
+          <span class="line-through text-slate-400">₹<span id="bill-mrp-total">0</span></span>
+        </div>
+        <div class="flex justify-between font-semibold text-slate-800">
+          <span>Discounted Item Total</span>
+          <span>₹<span id="bill-item-total">0</span></span>
+        </div>
+        <div class="flex justify-between">
+          <span>Handling & Cold-Chain Pack</span>
+          <span>₹<span id="bill-handling">4</span></span>
+        </div>
+        <div class="flex justify-between">
+          <span>8-Min Express Delivery Fee</span>
+          <span id="bill-delivery-fee" class="font-semibold text-slate-800">₹25</span>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex justify-between items-center font-display font-extrabold text-base text-slate-900">
+          <span>Grand Total</span>
+          <span>₹<span id="bill-grand-total">0</span></span>
+        </div>
+      </div>
+
+      <!-- Primary Checkout CTA -->
+      <button 
+        onclick="openPrototypePaymentModal()" 
+        class="w-full bg-brand-emerald hover:bg-brand-emeraldHover active:scale-[0.99] text-white font-display font-bold text-base py-3.5 px-5 rounded-2xl shadow-lg shadow-emerald-700/25 flex items-center justify-between transition-all cursor-pointer"
+      >
+        <div class="text-left leading-tight">
+          <span class="block text-sm font-extrabold">₹<span id="cta-grand-total">0</span></span>
+          <span class="block text-[10px] uppercase tracking-wider text-emerald-100">Total Payable</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span>Proceed to Pay</span>
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </div>
+      </button>
+    </div>
+  </aside>
+
+  <!-- =====================================================================
+       9. PROTOTYPE PAYMENT NOTICE MODAL (CLEAR, TRANSPARENT DISCLAIMER)
+       ===================================================================== -->
+  <div id="prototype-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-pop text-center space-y-5">
+      
+      <!-- Visual Badge -->
+      <div class="mx-auto w-16 h-16 rounded-2xl bg-amber-100 text-brand-amber flex items-center justify-center shadow-inner">
+        <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+      </div>
+
+      <div class="space-y-2">
+        <span class="inline-block bg-slate-100 text-slate-700 text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
+          Interactive UI/UX Showcase
+        </span>
+        <h3 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">
+          Prototype Notice
+        </h3>
+        <p class="text-sm sm:text-base text-slate-600 leading-relaxed font-medium bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <strong class="text-slate-900">Prototype Notice:</strong> This is an interactive design prototype, not a live working payment model. No real transactions will be processed.
+        </p>
+      </div>
+
+      <!-- Simulated Order Summary Pill -->
+      <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200/70 rounded-2xl px-4 py-3 text-xs font-bold text-emerald-900">
+        <span>Simulated Basket (<span id="modal-item-count">0</span> items)</span>
+        <span>₹<span id="modal-grand-total">0</span> • Saved ₹<span id="modal-saved-total">0</span></span>
+      </div>
+
+      <!-- Modal Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <button 
+          onclick="closePrototypeModal(false)" 
+          class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-sm py-3 px-4 rounded-xl transition-colors cursor-pointer"
+        >
+          Continue Exploring
+        </button>
+        <button 
+          onclick="closePrototypeModal(true)" 
+          class="flex-1 bg-brand-emerald hover:bg-brand-emeraldHover text-white font-display font-bold text-sm py-3 px-4 rounded-xl shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+        >
+          Reset Demo Cart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       JAVASCRIPT: PRODUCT CATALOG, STATE MANAGEMENT & BEHAVIORAL TRIGGERS
+       ===================================================================== -->
+  <script>
+    /**
+     * Curated Product Dataset
+     * Designed with realistic Indian quick-commerce pricing, psychological anchoring (mrp vs price),
+     * social proof badges, and appetizing high-res photography with clean SVG/placeholder fallbacks.
+     */
+    const PRODUCTS = [
+      {
+        id: 'p1',
+        name: 'Imported Hass Avocados (Ready to Eat)',
+        weight: '2 pcs (320g)',
+        category: 'Fruits & Veggies',
+        mrp: 240,
+        price: 169,
+        rating: '4.9',
+        socialProof: '🔥 184 bought in last hour',
+        isFlash: true,
+        stockLeft: 3,
+        totalStock: 15,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p2',
+        name: 'Artisan Vietnamese Cold Brew Coffee',
+        weight: '250 ml • Chilled',
+        category: 'Cold Drinks & Juices',
+        mrp: 150,
+        price: 99,
+        rating: '4.8',
+        socialProof: '⚡ Trending in Pune',
+        isFlash: true,
+        stockLeft: 4,
+        totalStock: 20,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p3',
+        name: 'Mahabaleshwar Sweet Strawberries',
+        weight: '200 g Pack',
+        category: 'Fruits & Veggies',
+        mrp: 140,
+        price: 89,
+        rating: '4.9',
+        socialProof: '🔥 240+ bought in last hour',
+        isFlash: true,
+        stockLeft: 2,
+        totalStock: 18,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p4',
+        name: 'Sourdough Garlic & Herb Loaf',
+        weight: '400 g • Fresh Baked',
+        category: 'Dairy & Breakfast',
+        mrp: 165,
+        price: 115,
+        rating: '4.7',
+        socialProof: '🥖 Baked 2 hrs ago',
+        isFlash: true,
+        stockLeft: 5,
+        totalStock: 16,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1585478259715-876acc5be8eb?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p5',
+        name: 'Farm-Fresh A2 Desi Gir Cow Milk',
+        weight: '1 Litre Glass Bottle',
+        category: 'Dairy & Breakfast',
+        mrp: 95,
+        price: 78,
+        rating: '4.9',
+        socialProof: '⭐ Daily Essential',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p6',
+        name: 'Truffle & Himalayan Pink Salt Kettle Chips',
+        weight: '115 g',
+        category: 'Snacks & Munchies',
+        mrp: 120,
+        price: 85,
+        rating: '4.8',
+        socialProof: '🔥 142 bought in last hour',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p7',
+        name: 'Cold-Pressed Valencia Orange Juice',
+        weight: '300 ml • No Sugar',
+        category: 'Cold Drinks & Juices',
+        mrp: 130,
+        price: 95,
+        rating: '4.7',
+        socialProof: '🍊 100% Pure Juice',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p8',
+        name: 'Korean Fiery Ramen Bowl (2x Spicy)',
+        weight: '140 g Cup',
+        category: 'Instant Gourmet',
+        mrp: 149,
+        price: 109,
+        rating: '4.8',
+        socialProof: '🔥 Midnight Bestseller',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p9',
+        name: 'Greek Honey & Fig Probiotic Yogurt',
+        weight: '150 g Cup',
+        category: 'Dairy & Breakfast',
+        mrp: 85,
+        price: 62,
+        rating: '4.8',
+        socialProof: '💪 14g Protein',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p10',
+        name: 'Organic Hydroponic Baby Spinach',
+        weight: '200 g • Washed',
+        category: 'Fruits & Veggies',
+        mrp: 75,
+        price: 49,
+        rating: '4.7',
+        socialProof: '🌿 Zero Pesticide',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p11',
+        name: 'Belgian 70% Dark Chocolate Sea Salt Bar',
+        weight: '90 g',
+        category: 'Snacks & Munchies',
+        mrp: 220,
+        price: 159,
+        rating: '4.9',
+        socialProof: '🍫 Top Rated Treat',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1548907040-4baa42d10919?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p12',
+        name: 'Truffle Mushroom Risotto (Ready in 3 Mins)',
+        weight: '280 g',
+        category: 'Instant Gourmet',
+        mrp: 260,
+        price: 189,
+        rating: '4.8',
+        socialProof: '👨‍🍳 Chef Curated',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1476124369491-e7addf5db371?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p13',
+        name: 'Sparkling Yuzu & Mint Botanical Cooler',
+        weight: '330 ml Can',
+        category: 'Cold Drinks & Juices',
+        mrp: 110,
+        price: 79,
+        rating: '4.6',
+        socialProof: '🧊 Zero Added Sugar',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p14',
+        name: 'Peri-Peri Roasted Makhana (Fox Nuts)',
+        weight: '85 g Jar',
+        category: 'Snacks & Munchies',
+        mrp: 135,
+        price: 94,
+        rating: '4.7',
+        socialProof: '🔥 95 bought in last hour',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=500&q=80'
+      },
+      {
+        id: 'p15',
+        name: 'Free-Range Brown Eggs (Pack of 6)',
+        weight: '6 pcs',
+        category: 'Dairy & Breakfast',
+        mrp: 115,
+        price: 89,
+        rating: '4.9',
+        socialProof: '🥚 Morning Staple',
+        isFlash: false,
+        deliveryMins: 8,
+        image: 'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=500&q=80'
+      }
+    ];
+
+    const CATEGORIES = [
+      { name: 'All', icon: '✨' },
+      { name: 'Fruits & Veggies', icon: '🥑' },
+      { name: 'Dairy & Breakfast', icon: '🥐' },
+      { name: 'Snacks & Munchies', icon: '🍿' },
+      { name: 'Cold Drinks & Juices', icon: '🧊' },
+      { name: 'Instant Gourmet', icon: '🍜' }
+    ];
+
+    const LOCATIONS = [
+      'Koregaon Park, Pune',
+      'Baner High Street, Pune',
+      'Viman Nagar, Pune',
+      'Kalyani Nagar, Pune'
+    ];
+
+    const SEARCH_PLACEHOLDERS = [
+      "Search 'Hass Avocados'...",
+      "Search 'Cold Brew Coffee'...",
+      "Search 'Strawberries'...",
+      "Search 'Truffle Chips'...",
+      "Search 'Korean Ramen'..."
+    ];
+
+    // Application State
+    let state = {
+      cart: {}, // { productId: quantity }
+      selectedCategory: 'All',
+      searchQuery: '',
+      locationIndex: 0,
+      countdownSeconds: 14 * 60 + 59
+    };
+
+    const FREE_DELIVERY_THRESHOLD = 199;
+    const DELIVERY_FEE = 25;
+    const HANDLING_FEE = 4;
+
+    /* =====================================================================
+       INITIALIZATION
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCategoryTabs();
+      renderFlashDeals();
+      renderProductGrid();
+      startCountdownTimer();
+      startSearchPlaceholderCycle();
+      updateCartUI();
+    });
+
+    /* =====================================================================
+       DYNAMIC RENDERING FUNCTIONS
+       ===================================================================== */
+    function renderCategoryTabs() {
+      const container = document.getElementById('category-tabs');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isActive = state.selectedCategory === cat.name;
+        return `
+          <button 
+            onclick="selectCategory('${cat.name}')"
+            class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl font-display font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              isActive 
+                ? 'bg-slate-900 text-white shadow-md shadow-slate-900/15 scale-[1.02]' 
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+            }"
+          >
+            <span>${cat.icon}</span>
+            <span>${cat.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderFlashDeals() {
+      const flashProducts = PRODUCTS.filter(p => p.isFlash);
+      const container = document.getElementById('flash-deals-grid');
+      container.innerHTML = flashProducts.map(product => createProductCardHTML(product, true)).join('');
+    }
+
+    function renderProductGrid() {
+      const grid = document.getElementById('product-grid');
+      const emptyState = document.getElementById('empty-search-state');
+      const countEl = document.getElementById('visible-product-count');
+
+      const filtered = PRODUCTS.filter(p => {
+        const matchesCat = state.selectedCategory === 'All' || p.category === state.selectedCategory;
+        const q = state.searchQuery.trim().toLowerCase();
+        const matchesSearch = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+        return matchesCat && matchesSearch;
+      });
+
+      countEl.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+      } else {
+        grid.classList.remove('hidden');
+        emptyState.classList.add('hidden');
+        grid.innerHTML = filtered.map(product => createProductCardHTML(product, false)).join('');
+      }
+    }
+
+    function createProductCardHTML(product, isFlashCard) {
+      const qty = state.cart[product.id] || 0;
+      const discountPct = Math.round(((product.mrp - product.price) / product.mrp) * 100);
+      const savedAmount = product.mrp - product.price;
+      const stockPercent = product.isFlash ? Math.round((product.stockLeft / product.totalStock) * 100) : 100;
+
+      return `
+        <div class="group bg-white rounded-2xl border ${isFlashCard ? 'border-amber-200/90' : 'border-slate-200/75'} p-3 sm:p-3.5 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between relative">
+          
+          <!-- Top Discount & 8-Min Badges -->
+          <div>
+            <div class="relative aspect-square rounded-xl overflow-hidden bg-slate-100 mb-3">
+              <img 
+                src="${product.image}" 
+                alt="${product.name}" 
+                loading="lazy"
+                onerror="this.src='https://placehold.co/400x400/ECFDF5/0C831F?text=${encodeURIComponent(product.name.split(' ')[0])}'"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+              
+              <!-- Discount Ribbon (Anchoring) -->
+              <div class="absolute top-2 left-2 bg-brand-emerald text-white text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-lg shadow-xs">
+                ${discountPct}% OFF
+              </div>
+
+              <!-- Rating Pill -->
+              <div class="absolute bottom-2 right-2 bg-white/95 backdrop-blur-xs text-slate-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-xs flex items-center gap-0.5">
+                <span class="text-amber-500">★</span> ${product.rating}
+              </div>
+            </div>
+
+            <!-- Delivery Time + Social Proof -->
+            <div class="flex items-center justify-between gap-1 mb-1.5">
+              <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                ⚡ ${product.deliveryMins} MINS
+              </span>
+              <span class="text-[10px] font-semibold text-amber-700 truncate">
+                ${product.socialProof}
+              </span>
+            </div>
+
+            <!-- Product Title & Weight -->
+            <h3 class="font-display font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug mb-1" title="${product.name}">
+              ${product.name}
+            </h3>
+            <p class="text-[11px] font-medium text-slate-400 mb-2">${product.weight}</p>
+
+            <!-- Scarcity Progress Bar for Flash Items -->
+            ${isFlashCard ? `
+              <div class="mb-2.5 bg-amber-50/90 rounded-lg p-1.5 border border-amber-100">
+                <div class="flex justify-between text-[10px] font-bold text-amber-800 mb-1">
+                  <span>Only ${product.stockLeft} left!</span>
+                  <span>Selling fast</span>
+                </div>
+                <div class="w-full h-1.5 bg-amber-200/70 rounded-full overflow-hidden">
+                  <div class="h-full bg-brand-amber rounded-full" style="width: ${Math.max(18, stockPercent)}%"></div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Price Anchoring + Tactile ADD / Stepper Button -->
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-display font-extrabold text-sm sm:text-base text-slate-900">₹${product.price}</span>
+                <span class="text-[11px] text-slate-400 line-through">₹${product.mrp}</span>
+              </div>
+              <span class="block text-[10px] font-bold text-brand-emerald">Save ₹${savedAmount}</span>
+            </div>
+
+            <!-- Tactile Action Control -->
+            <div class="shrink-0">
+              ${qty === 0 ? `
+                <button 
+                  onclick="updateQuantity('${product.id}', 1)" 
+                  class="px-4 py-1.5 rounded-xl border-2 border-brand-emerald bg-emerald-50/70 hover:bg-brand-emerald text-brand-emerald hover:text-white font-display font-extrabold text-xs tracking-wide transition-all active:scale-90 cursor-pointer shadow-xs"
+                >
+                  ADD
+                </button>
+              ` : `
+                <div class="flex items-center bg-brand-emerald text-white rounded-xl shadow-sm animate-pop overflow-hidden">
+                  <button 
+                    onclick="updateQuantity('${product.id}', -1)" 
+                    class="w-7 h-7 flex items-center justify-center hover:bg-brand-emeraldHover font-bold text-sm transition-colors cursor-pointer"
+                    aria-label="Decrease quantity"
+                  >−</button>
+                  <span class="px-2 font-display font-extrabold text-xs tabular-nums">${qty}</span>
+                  <button 
+                    onclick="updateQuantity('${product.id}', 1)" 
+                    class="w-7 h-7 flex items-center justify-center hover:bg-brand-emeraldHover font-bold text-sm transition-colors cursor-pointer"
+                    aria-label="Increase quantity"
+                  >+</button>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       CART & INTERACTION LOGIC
+       ===================================================================== */
+    function updateQuantity(productId, delta) {
+      const product = PRODUCTS.find(p => p.id === productId);
+      if (!product) return;
+
+      const currentQty = state.cart[productId] || 0;
+      const nextQty = currentQty + delta;
+
+      if (nextQty <= 0) {
+        delete state.cart[productId];
+      } else {
+        state.cart[productId] = nextQty;
+        if (delta > 0) {
+          const saved = product.mrp - product.price;
+          showToast(`Added to basket! ₹${saved} saved 🎉`);
+        }
+      }
+
+      // Re-render grids and cart drawer
+      renderFlashDeals();
+      renderProductGrid();
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const cartEntries = Object.entries(state.cart);
+      let totalItems = 0;
+      let mrpTotal = 0;
+      let itemTotal = 0;
+
+      cartEntries.forEach(([id, qty]) => {
+        const prod = PRODUCTS.find(p => p.id === id);
+        if (prod) {
+          totalItems += qty;
+          mrpTotal += prod.mrp * qty;
+          itemTotal += prod.price * qty;
+        }
+      });
+
+      const productSavings = mrpTotal - itemTotal;
+      const unlockedFreeDelivery = itemTotal >= FREE_DELIVERY_THRESHOLD;
+      const deliveryCharge = (totalItems === 0 || unlockedFreeDelivery) ? 0 : DELIVERY_FEE;
+      const handlingCharge = totalItems === 0 ? 0 : HANDLING_FEE;
+      const totalSavings = productSavings + (unlockedFreeDelivery && totalItems > 0 ? DELIVERY_FEE : 0);
+      const grandTotal = itemTotal + deliveryCharge + handlingCharge;
+
+      // 1. Update Header Cart Button & Savings Pill
+      const emptyLabel = document.getElementById('header-cart-empty-label');
+      const filledLabel = document.getElementById('header-cart-filled-label');
+      const headerSavingsPill = document.getElementById('header-savings-pill');
+
+      if (totalItems > 0) {
+        emptyLabel.classList.add('hidden');
+        filledLabel.classList.remove('hidden');
+        document.getElementById('header-cart-count').textContent = totalItems;
+        document.getElementById('header-cart-total').textContent = grandTotal;
+
+        headerSavingsPill.classList.remove('hidden');
+        document.getElementById('header-savings-amount').textContent = `₹${totalSavings}`;
+      } else {
+        emptyLabel.classList.remove('hidden');
+        filledLabel.classList.add('hidden');
+        headerSavingsPill.classList.add('hidden');
+      }
+
+      // 2. Update Mobile Floating Cart Bar
+      const mobileFloat = document.getElementById('mobile-floating-cart');
+      if (totalItems > 0) {
+        mobileFloat.classList.remove('hidden');
+        document.getElementById('mobile-float-count').textContent = totalItems;
+        document.getElementById('mobile-float-total').textContent = grandTotal;
+        document.getElementById('mobile-float-savings').textContent = totalSavings;
+      } else {
+        mobileFloat.classList.add('hidden');
+      }
+
+      // 3. Update Gamified Free Delivery Bar inside Drawer
+      const progressPct = Math.min(100, Math.round((itemTotal / FREE_DELIVERY_THRESHOLD) * 100));
+      const barEl = document.getElementById('free-delivery-bar');
+      const textEl = document.getElementById('free-delivery-text');
+      const badgeEl = document.getElementById('free-delivery-badge');
+
+      barEl.style.width = `${progressPct}%`;
+      if (unlockedFreeDelivery) {
+        textEl.innerHTML = `You unlocked <span class="text-brand-emerald font-extrabold">FREE 8-min delivery! 🎉</span>`;
+        badgeEl.textContent = '₹25 Saved';
+      } else {
+        const remaining = FREE_DELIVERY_THRESHOLD - itemTotal;
+        textEl.innerHTML = `Add <span class="text-brand-amber font-extrabold">₹${remaining}</span> more for <span class="text-brand-emerald">FREE delivery</span>`;
+        badgeEl.textContent = `${progressPct}% there`;
+      }
+
+      // 4. Update Cart Drawer Items & Bill Breakdown
+      const emptyCartView = document.getElementById('empty-cart-view');
+      const filledCartList = document.getElementById('filled-cart-list');
+      const cartFooter = document.getElementById('cart-footer');
+      const impulseSection = document.getElementById('cart-impulse-section');
+
+      if (totalItems === 0) {
+        emptyCartView.classList.remove('hidden');
+        filledCartList.classList.add('hidden');
+        cartFooter.classList.add('hidden');
+        impulseSection.classList.add('hidden');
+      } else {
+        emptyCartView.classList.add('hidden');
+        filledCartList.classList.remove('hidden');
+        cartFooter.classList.remove('hidden');
+        impulseSection.classList.remove('hidden');
+
+        filledCartList.innerHTML = cartEntries.map(([id, qty]) => {
+          const p = PRODUCTS.find(item => item.id === id);
+          if (!p) return '';
+          return `
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <img src="${p.image}" alt="${p.name}" class="w-14 h-14 rounded-xl object-cover bg-slate-100 shrink-0" onerror="this.src='https://placehold.co/100x100/ECFDF5/0C831F?text=Item'">
+                <div class="min-w-0">
+                  <h4 class="font-display font-bold text-xs sm:text-sm text-slate-900 truncate">${p.name}</h4>
+                  <p class="text-[11px] text-slate-400">${p.weight}</p>
+                  <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span class="font-display font-extrabold text-xs sm:text-sm text-slate-900">₹${p.price * qty}</span>
+                    <span class="text-[10px] text-slate-400 line-through">₹${p.mrp * qty}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center bg-brand-emerald text-white rounded-xl shrink-0">
+                <button onclick="updateQuantity('${p.id}', -1)" class="w-7 h-7 flex items-center justify-center hover:bg-brand-emeraldHover rounded-l-xl font-bold text-sm cursor-pointer">−</button>
+                <span class="px-2 font-display font-extrabold text-xs tabular-nums">${qty}</span>
+                <button onclick="updateQuantity('${p.id}', 1)" class="w-7 h-7 flex items-center justify-center hover:bg-brand-emeraldHover rounded-r-xl font-bold text-sm cursor-pointer">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Render 2 Impulse Add-ons not currently in cart
+        const impulseCandidates = PRODUCTS.filter(p => !state.cart[p.id]).slice(0, 2);
+        document.getElementById('cart-impulse-items').innerHTML = impulseCandidates.map(p => `
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-[11px] text-slate-800 truncate">${p.name}</p>
+              <p class="text-[11px] font-extrabold text-brand-emerald">₹${p.price} <span class="text-[10px] font-normal text-slate-400 line-through">₹${p.mrp}</span></p>
+            </div>
+            <button onclick="updateQuantity('${p.id}', 1)" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 text-brand-emerald border border-brand-emerald/40 hover:bg-brand-emerald hover:text-white font-display font-bold text-[11px] transition-colors cursor-pointer">
+              + ADD
+            </button>
+          </div>
+        `).join('');
+
+        // Populate Bill Numbers
+        document.getElementById('bill-total-savings').textContent = totalSavings;
+        document.getElementById('bill-mrp-total').textContent = mrpTotal;
+        document.getElementById('bill-item-total').textContent = itemTotal;
+        document.getElementById('bill-handling').textContent = handlingCharge;
+        document.getElementById('bill-delivery-fee').innerHTML = deliveryCharge === 0 
+          ? `<span class="text-brand-emerald font-extrabold">FREE</span> <span class="line-through text-slate-400 font-normal">₹25</span>` 
+          : `₹${deliveryCharge}`;
+        document.getElementById('bill-grand-total').textContent = grandTotal;
+        document.getElementById('cta-grand-total').textContent = grandTotal;
+
+        // Sync Modal Numbers
+        document.getElementById('modal-item-count').textContent = totalItems;
+        document.getElementById('modal-grand-total').textContent = grandTotal;
+        document.getElementById('modal-saved-total').textContent = totalSavings;
+      }
+    }
+
+    /* =====================================================================
+       NAVIGATION, SEARCH & FILTERS
+       ===================================================================== */
+    function selectCategory(categoryName) {
+      state.selectedCategory = categoryName;
+      renderCategoryTabs();
+      renderProductGrid();
+    }
+
+    function scrollToCatalog(target) {
+      if (target === 'Flash Deals') {
+        document.getElementById('flash-deals-section').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      selectCategory(target);
+      document.getElementById('catalog-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function handleSearch(value) {
+      state.searchQuery = value;
+      // Keep desktop & mobile search inputs synchronized
+      const desktopInput = document.getElementById('desktop-search-input');
+      const mobileInput = document.getElementById('mobile-search-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+
+      if (desktopInput.value !== value) desktopInput.value = value;
+      if (mobileInput.value !== value) mobileInput.value = value;
+
+      if (value.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+        clearBtn.classList.add('flex');
+      } else {
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('flex');
+      }
+
+      renderProductGrid();
+    }
+
+    function clearSearch() {
+      handleSearch('');
+    }
+
+    function resetFilters(event) {
+      if (event) event.preventDefault();
+      state.selectedCategory = 'All';
+      clearSearch();
+      renderCategoryTabs();
+      renderProductGrid();
+    }
+
+    function cycleLocation() {
+      state.locationIndex = (state.locationIndex + 1) % LOCATIONS.length;
+      const newLoc = LOCATIONS[state.locationIndex];
+      document.getElementById('user-location-text').textContent = newLoc;
+      showToast(`📍 Switched store to ${newLoc}`);
+    }
+
+    /* =====================================================================
+       DRAWER, TOAST & PROTOTYPE PAYMENT MODAL CONTROLS
+       ===================================================================== */
+    function toggleCartDrawer(open) {
+      const backdrop = document.getElementById('cart-drawer-backdrop');
+      const drawer = document.getElementById('cart-drawer');
+
+      if (open) {
+        backdrop.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          backdrop.classList.remove('opacity-0');
+          drawer.classList.remove('translate-x-full');
+        });
+        document.body.style.overflow = 'hidden';
+      } else {
+        backdrop.classList.add('opacity-0');
+        drawer.classList.add('translate-x-full');
+        setTimeout(() => {
+          backdrop.classList.add('hidden');
+        }, 300);
+        document.body.style.overflow = '';
+      }
+    }
+
+    function openPrototypePaymentModal() {
+      toggleCartDrawer(false);
+      const modal = document.getElementById('prototype-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePrototypeModal(resetCart) {
+      const modal = document.getElementById('prototype-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      if (resetCart) {
+        state.cart = {};
+        renderFlashDeals();
+        renderProductGrid();
+        updateCartUI();
+        showToast('Demo basket reset! Ready to explore.');
+      }
+    }
+
+    let toastTimeout;
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      container.innerHTML = `
+        <div class="toast-enter bg-slate-900/95 backdrop-blur-md text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl border border-slate-700/80 flex items-center gap-2 whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>${message}</span>
+        </div>
+      `;
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.innerHTML = '';
+      }, 2200);
+    }
+
+    /* =====================================================================
+       AMBIENT TIMERS (URGENCY COUNTDOWN + SEARCH PLACEHOLDER ROTATION)
+       ===================================================================== */
+    function startCountdownTimer() {
+      setInterval(() => {
+        if (state.countdownSeconds <= 0) {
+          state.countdownSeconds = 14 * 60 + 59;
+        } else {
+          state.countdownSeconds--;
+        }
+        const mins = Math.floor(state.countdownSeconds / 60);
+        const secs = state.countdownSeconds % 60;
+        document.getElementById('timer-mins').textContent = String(mins).padStart(2, '0');
+        document.getElementById('timer-secs').textContent = String(secs).padStart(2, '0');
+      }, 1000);
+    }
+
+    function startSearchPlaceholderCycle() {
+      let idx = 0;
+      setInterval(() => {
+        idx = (idx + 1) % SEARCH_PLACEHOLDERS.length;
+        const desktopInput = document.getElementById('desktop-search-input');
+        const mobileInput = document.getElementById('mobile-search-input');
+        if (desktopInput && document.activeElement !== desktopInput) {
+          desktopInput.placeholder = SEARCH_PLACEHOLDERS[idx];
+        }
+        if (mobileInput && document.activeElement !== mobileInput) {
+          mobileInput.placeholder = SEARCH_PLACEHOLDERS[idx];
+        }
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
